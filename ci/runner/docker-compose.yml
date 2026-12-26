@@ -1,0 +1,53 @@
+# Self-hosted CI runner with isolated DinD sidecar for mamed/llama-docker.
+# Policy: ~/.config/agent-policy/ci-runners.md
+name: llama-docker-ci-runner
+
+services:
+  dind:
+    image: docker:28-dind
+    container_name: llama-docker-ci-dind
+    network_mode: bridge
+    privileged: true
+    restart: unless-stopped
+    environment:
+      DOCKER_TLS_CERTDIR: ""
+    entrypoint: ["dockerd"]
+    command:
+      - --tls=false
+      - --host=tcp://127.0.0.1:2375
+      - --host=unix:///var/run/docker.sock
+    volumes:
+      - llama-docker-ci-dind-data:/var/lib/docker
+    healthcheck:
+      test: ["CMD", "docker", "-H", "tcp://127.0.0.1:2375", "info"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  ci-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: llama-docker-ci-runner:2.338.2
+    container_name: llama-docker-ci-runner
+    network_mode: "service:dind"
+    depends_on:
+      dind:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+    environment:
+      RUNNER_URL: https://github.com/mamed/llama-docker
+      RUNNER_NAME: llama-docker-ci-runner
+      RUNNER_LABELS: llama-docker,linux,x64
+      RUNNER_HOME: /runner
+      DOCKER_HOST: tcp://127.0.0.1:2375
+      ACTIONS_RUNNER_REQUIRE_JAVA: "false"
+    volumes:
+      - llama-docker-ci-runner-state:/runner
+
+volumes:
+  llama-docker-ci-runner-state:
+    name: llama-docker-ci-runner-state
+  llama-docker-ci-dind-data:
+    name: llama-docker-ci-dind-data
