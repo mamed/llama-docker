@@ -39,8 +39,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          sudo apt-get update
-          sudo apt-get install -y shellcheck
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            echo "::error::shellcheck is not installed in the self-hosted runner image."
+            exit 1
+          fi
           shellcheck --version
 
           mapfile -t scripts < <(git ls-files '*.sh')

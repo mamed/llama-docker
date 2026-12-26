@@ -11,7 +11,7 @@ ENV RUNNER_HOME=/runner \
     DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates curl git gzip jq tar unzip xz-utils \
+        ca-certificates curl git gzip jq shellcheck tar unzip xz-utils \
         libicu78 libssl3t64 zlib1g libstdc++6 libgcc-s1 libunwind8 \
     && rm -rf /var/lib/apt/lists/*
 
